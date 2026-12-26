@@ -47,18 +47,18 @@ fn transaction(host: &Tx, spend: &Spend) -> Transaction {
         spend
             .scrolls_in
             .iter()
-            .map(|&sats| (scroll_charm(), coin(sats))),
+            .map(|&litoshis| (scroll_charm(), coin(litoshis))),
     );
     if spend.zkltc_in > 0 {
-        ins.push((zkltc_charm(spend.zkltc_in), coin(546)));
+        ins.push((zkltc_charm(spend.zkltc_in), coin(5460)));
     }
     let mut outs: Vec<_> = spend
         .scrolls_out
         .iter()
-        .map(|&sats| (scroll_charm(), coin(sats)))
+        .map(|&litoshis| (scroll_charm(), coin(litoshis)))
         .collect();
     if spend.zkltc_out > 0 {
-        outs.push((zkltc_charm(spend.zkltc_out), coin(546)));
+        outs.push((zkltc_charm(spend.zkltc_out), coin(5460)));
     }
     outs.push((Charms::new(), coin(10_000)));
 
