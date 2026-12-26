@@ -68,7 +68,7 @@ cargo clippy --all-targets --locked -- -D warnings
 cargo fmt --check
 ```
 
-The wasm lands in `target/wasm32-wasip1/release/zkltc.wasm`. The ignored test checks the lock spell against it the way `charms spell check` does.
+The wasm lands in `target/wasm32-wasip1/release/zkltc.wasm`. The ignored tests check both spells against it through the same `charms-client` call that `charms spell check` makes.
 
 ## Identity and verification key
 

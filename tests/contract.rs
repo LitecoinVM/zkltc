@@ -81,9 +81,10 @@ fn transaction(host: &Tx, spend: &Spend) -> Transaction {
 
 fn accepted_on(chain: Chain, spend: Spend) -> bool {
     let tx = transaction(&funding_tx(chain), &spend);
-    [TOKEN, SCROLL]
-        .into_iter()
-        .all(|tag| app_contract(&app(tag, ZKLTC), &tx, &Data::empty(), &Data::empty()))
+    let [token, scroll] = [TOKEN, SCROLL]
+        .map(|tag| app_contract(&app(tag, ZKLTC), &tx, &Data::empty(), &Data::empty()));
+    assert_eq!(token, scroll, "the zkLTC and scroll apps disagree");
+    token
 }
 
 fn accepted(spend: Spend) -> bool {

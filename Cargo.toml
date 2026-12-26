@@ -13,8 +13,9 @@ serde = { version = "1", features = ["derive"] }
 
 [dev-dependencies]
 bitcoin = "0.32"
-charms-client = { git = "https://github.com/CharmsDev/charms", rev = "344654d8b6a385432dcb1658a3863a55f2abd81f", default-features = false, features = ["validate"] }
+charms-client = { git = "https://github.com/CharmsDev/charms", rev = "344654d8b6a385432dcb1658a3863a55f2abd81f", default-features = false, features = ["validate", "test-support"] }
 hex = "0.4"
+rand_chacha = "0.3"
 serde_yaml = "0.9"
 sha2 = "0.10"
 
