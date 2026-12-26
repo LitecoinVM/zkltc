@@ -30,7 +30,7 @@ fn lock_spell(funding: &Tx, app_vk: &str, amount: u64) -> NormalizedSpell {
         &[
             ("funding_utxo", &funding_utxo),
             ("amount", &amount.to_string()),
-            ("zkltc_sats", "546"),
+            ("zkltc_litoshis", "546"),
             ("zkltc_dest", DEST),
             ("app_id", APP_ID),
             ("app_vk", app_vk),

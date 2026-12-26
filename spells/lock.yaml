@@ -6,7 +6,7 @@ tx:
     - 1: ${amount}
     - 0: ~
   coins:
-    - amount: ${zkltc_sats}
+    - amount: ${zkltc_litoshis}
       dest: ${zkltc_dest}
     - amount: ${amount}
       dest: ""
