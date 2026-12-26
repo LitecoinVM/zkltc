@@ -1,23 +1,22 @@
 [package]
-name = "ebtc_v2"
-description = "eBTC locked on Scrolls outputs"
+name = "zkltc"
+description = "zkLTC: Litecoin locked 1:1 in Charms Scrolls outputs"
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
+repository = "https://github.com/CharmsDev/zkltc"
 
 [dependencies]
 anyhow = "1"
-charms-sdk = { git = "https://github.com/CharmsDev/charms", rev = "2b066081b3877aa8dd68540d5de6386b1a7d0d08" }
-serde = { version = "1.0", features = ["derive"] }
-sha2 = "0.10.9"
+charms-sdk = { git = "https://github.com/CharmsDev/charms", rev = "344654d8b6a385432dcb1658a3863a55f2abd81f" }
+serde = { version = "1", features = ["derive"] }
 
 [dev-dependencies]
 bitcoin = "0.32"
-charms-client = { git = "https://github.com/CharmsDev/charms", rev = "2b066081b3877aa8dd68540d5de6386b1a7d0d08" }
-charms-data = { git = "https://github.com/CharmsDev/charms", rev = "2b066081b3877aa8dd68540d5de6386b1a7d0d08" }
+charms-client = { git = "https://github.com/CharmsDev/charms", rev = "344654d8b6a385432dcb1658a3863a55f2abd81f", default-features = false, features = ["validate"] }
 hex = "0.4"
-secp256k1 = { version = "0.29", features = ["std"] }
 serde_yaml = "0.9"
+sha2 = "0.10"
 
 [profile.release]
 lto = "fat"
