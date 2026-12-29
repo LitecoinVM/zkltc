@@ -202,11 +202,11 @@ fn charms_checks_the_lock_spell_against_the_release_wasm() {
         &wasm
     )));
 
-    let dogecoin = funding_tx(Chain::Dogecoin);
-    let on_dogecoin = lock_spell(&dogecoin, &vk, 100_000);
+    let other_chain = funding_tx(Chain::Dogecoin);
+    let other_chain_lock = lock_spell(&other_chain, &vk, 100_000);
     assert!(rejected_by_the_app(checker.check(
-        on_dogecoin,
-        vec![dogecoin],
+        other_chain_lock,
+        vec![other_chain],
         &wasm
     )));
 }
