@@ -24,7 +24,7 @@ Charms runs the contract for every spell that spends or creates a scroll and for
 
 Charms v16 enforces the rest. Every output that carries the `s` charm must be listed in `tx.scrolls`, and Charms binds its address to the Scrolls key that teeVM attests. teeVM signs a spend of a scroll output only for a transaction with a valid v16 spell. So locked LTC leaves a scroll only when this contract accepts.
 
-The Litecoin rule exists because a scroll on another chain holds that chain's coin. zkLTC minted against DOGE or ADA could otherwise beam to Litecoin and redeem real LTC. The rule reads the chain that the prover names for the first input's transaction, and Charms v16 does not authenticate that name. See the first limitation.
+The Litecoin rule exists because a scroll on another chain holds that chain's coin. zkLTC minted against another chain's coin could otherwise beam to Litecoin and redeem real LTC. The rule reads the chain that the prover names for the first input's transaction, and Charms v16 does not authenticate that name. See the first limitation.
 
 ## Lock and unlock
 
@@ -45,7 +45,8 @@ The Litecoin rule exists because a scroll on another chain holds that chain's co
 ltc_address=<your Litecoin address> funding_tx_hex=<raw transaction of funding_utxo>
 export app_bin=$(charms app build)
 export app_vk=$(charms app vk "$app_bin")
-export app_id=<zkLTC identity> funding_utxo=<txid:vout> amount=100000 zkltc_litoshis=5460
+export app_id=$(printf 'zkLTC' | sha256sum | cut -d' ' -f1)
+export funding_utxo=<txid:vout> amount=100000 zkltc_litoshis=5460
 export zkltc_dest=$(charms util dest --chain litecoin --addr "$ltc_address")
 
 envsubst < spells/lock.yaml | charms spell check --chain litecoin \
@@ -72,19 +73,52 @@ The wasm lands in `target/wasm32-wasip1/release/zkltc.wasm`. The ignored tests c
 
 ## Identity and verification key
 
-zkLTC is an unversioned Charms app. Its verification key is the SHA-256 of the wasm.
+zkLTC is an unversioned Charms app. The live [zkLTC bridge](https://github.com/CharmsDev/zkltc-bridge) uses this identity and verification key (vk).
+
+| Field | Value |
+| --- | --- |
+| Identity | `aa7fb464aca7d20ebf1edd5f6a5f0a0f17ce447cea851d3a09ff9cb1817f79e6` |
+| vk | `1cc52ae3ced5413dc0aed252a68f0b7f707cfbd8ab739b0bfba4f883013927c3` |
+| Token app | `t/aa7fb464aca7d20ebf1edd5f6a5f0a0f17ce447cea851d3a09ff9cb1817f79e6/1cc52ae3ced5413dc0aed252a68f0b7f707cfbd8ab739b0bfba4f883013927c3` |
+| Scroll app | `s/aa7fb464aca7d20ebf1edd5f6a5f0a0f17ce447cea851d3a09ff9cb1817f79e6/1cc52ae3ced5413dc0aed252a68f0b7f707cfbd8ab739b0bfba4f883013927c3` |
+| Wasm | [`zkltc.wasm`](zkltc.wasm), built from commit `0695a990ea11aac98ea80d7921b1aa9956c9c523` |
+
+The identity is the SHA-256 of the ASCII string `zkLTC` with no trailing newline.
 
 ```sh
-charms app vk target/wasm32-wasip1/release/zkltc.wasm   # same as sha256sum
+printf 'zkLTC' | sha256sum
+```
+
+The vk is the SHA-256 of the wasm.
+
+```sh
+charms app vk zkltc.wasm   # same as sha256sum zkltc.wasm
 ```
 
 - No key can change the contract. A change to the code, a dependency, or the toolchain gives a new vk and so a separate zkLTC. Moving to it means unlocking and locking again.
-- The build is reproducible. `trim-paths` keeps machine paths out of the wasm, and `Cargo.lock` and `rust-toolchain.toml` pin the rest. Anyone can rebuild and compare the vk.
-- The contract does not check the identity. Each `(identity, vk)` pair is its own zkLTC, backed only by its own scrolls. Pick one identity, publish it with the vk, and use both in every spell. Charms apps usually take the SHA-256 of a UTXO, `echo -n "$txid:$vout" | sha256sum`.
+- The contract does not check the identity. Each `(identity, vk)` pair is its own zkLTC, backed only by its own scrolls. Charms apps usually take the SHA-256 of a UTXO as their identity. zkLTC takes the SHA-256 of a fixed string, so anyone can compute the identity without a funding transaction.
+
+### Reproduce the wasm
+
+The build is reproducible. `trim-paths` keeps machine paths out of the wasm, and `Cargo.lock` and `rust-toolchain.toml` pin the rest.
+
+```sh
+cargo build --locked --release --target wasm32-wasip1
+sha256sum zkltc.wasm target/wasm32-wasip1/release/zkltc.wasm
+cmp zkltc.wasm target/wasm32-wasip1/release/zkltc.wasm
+```
+
+Both hashes are the vk, and `cmp` prints nothing. CI runs both checks. It fails if `zkltc.wasm` does not hash to `ZKLTC_VK` in [`.github/workflows/ci.yml`](.github/workflows/ci.yml), or if the rebuilt wasm differs from `zkltc.wasm`. A change that gives a new vk must update `zkltc.wasm`, `ZKLTC_VK`, and this section together.
+
+The bridge vendors the same bytes as `ui/public/zkltc.wasm` ([zkltc-bridge PR #27](https://github.com/CharmsDev/zkltc-bridge/pull/27)) and serves them to its relayer at this URL.
+
+```sh
+curl -s https://qb27r-riaaa-aaaao-qqq6a-cai.icp0.io/zkltc.wasm | sha256sum
+```
 
 ## Limitations
 
-- Do not lock mainnet LTC until Charms authenticates the host chain. Litecoin and Dogecoin transactions share one format, and the v16 spell proof does not commit to a chain. A prover can tag a Dogecoin transaction `!litecoin`, mine a lock spell on Dogecoin that mints zkLTC against DOGE, and beam that zkLTC to Litecoin with a real Dogecoin finality certificate. The contract cannot tell, so the fix belongs in Charms.
+- Do not lock mainnet LTC until Charms authenticates the host chain. Another chain that Charms supports uses the Litecoin transaction format, and the v16 spell proof does not commit to a chain. A prover can tag a transaction from that chain `!litecoin`, mine a lock spell there that mints zkLTC against that chain's coin, and beam that zkLTC to Litecoin with a real finality certificate from that chain. The contract cannot tell, so the fix belongs in Charms.
 - Charms v16 is not on crates.io yet. `charms-sdk` is pinned to a commit of [CharmsDev/charms](https://github.com/CharmsDev/charms). Install the `charms` CLI from that repository.
 - Never beam a scroll output. Charms cannot spend a beamed-out output again, so its LTC is stranded while its zkLTC stays in circulation. Apps cannot see which outputs a spell beams, so the contract cannot refuse it. The fix belongs in Charms.
 - Locked LTC depends on teeVM. If teeVM can no longer sign for the Scrolls key, coins in scrolls are stuck.
